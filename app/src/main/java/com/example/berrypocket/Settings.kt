@@ -103,11 +103,11 @@ fun SettingsScreen(onClose: () -> Unit) {
         Text("Tema", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Themes.names.forEachIndexed { i, n ->
-                FilterChip(selected = Prefs.themeIdx == i, onClick = { Prefs.setTheme(i) }, label = { Text(n) })
+                FilterChip(selected = Prefs.themeIdx == i, onClick = { Prefs.changeTheme(i) }, label = { Text(n) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = Prefs.weekMon, onCheckedChange = { Prefs.setWeekMon(it) })
+            Switch(checked = Prefs.weekMon, onCheckedChange = { Prefs.changeWeekMon(it) })
             Text("  Minggu dimulai hari Senin")
         }
 
