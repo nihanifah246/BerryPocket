@@ -1,6 +1,9 @@
 package com.example.berrypocket
 
-data class Stroke(val color: Long = 0xFF333333, val width: Float = 4f, val pts: List<Double> = emptyList())
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Ink(val color: Long = 0xFF333333, val width: Float = 4f, val pts: List<Double> = emptyList())
 data class Sticker(val emoji: String = "🍓", val x: Double = 0.5, val y: Double = 0.5)
 
 enum class RType(val label: String, val emoji: String) {
@@ -8,18 +11,85 @@ enum class RType(val label: String, val emoji: String) {
     HABIT("Habit", "🌱"), ANNIVERSARY("Anniversary", "🎂"), PERIOD("Period", "🩷"), TIMETABLE("Timetable", "🏫")
 }
 
-/** Satu model untuk semua tipe catatan; disimpan di users/{uid}/records */
-data class Record(
+/** Satu model untuk semua tipe catatan. */
+data class Rec(
     val id: String = "",
-    val type: String = RType.DIARY.name,
-    val date: String = "",          // ISO yyyy-MM-dd
+    val type: String = "DIARY",
+    val date: String = "",
+    val endDate: String = "",
     val title: String = "",
     val body: String = "",
     val done: Boolean = false,
     val mood: String = "",
-    val extra: String = "",         // jam jadwal / level period / hari+jam timetable
+    val time: String = "",
+    val endTime: String = "",
+    val place: String = "",
+    val day: Int = 1,
+    val color: Long = 0xFFF9A8B4,
+    val bg: Long = 0xFFFFFFFF,
+    val repeatDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),
+    val doneDates: List<String> = emptyList(),
+    val flow: Int = 1,
+    val remind: Boolean = false,
     val photos: List<String> = emptyList(),
-    val strokes: List<Stroke> = emptyList(),   // tulisan tangan (koordinat ternormalisasi 0..1)
+    val inks: List<Ink> = emptyList(),
     val stickers: List<Sticker> = emptyList(),
+    val deleted: Boolean = false,
     val updatedAt: Long = 0
 )
+
+/** JSON <-> Rec. Dipakai untuk file lokal dan untuk Firestore (satu field "json"). */
+object Codec {
+    private fun ints(a: JSONArray?): List<Int> = if (a == null) emptyList() else (0 until a.length()).map { a.getInt(it) }
+    private fun strs(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+    private fun dbls(a: JSONArray?): List<Double> = if (a == null) emptyList() else (0 until a.length()).map { a.getDouble(it) }
+
+    fun toJson(r: Rec): JSONObject {
+        val o = JSONObject()
+        o.put("id", r.id); o.put("type", r.type); o.put("date", r.date); o.put("endDate", r.endDate)
+        o.put("title", r.title); o.put("body", r.body); o.put("done", r.done); o.put("mood", r.mood)
+        o.put("time", r.time); o.put("endTime", r.endTime); o.put("place", r.place); o.put("day", r.day)
+        o.put("color", r.color); o.put("bg", r.bg); o.put("flow", r.flow); o.put("remind", r.remind)
+        o.put("deleted", r.deleted); o.put("updatedAt", r.updatedAt)
+        val rd = JSONArray(); r.repeatDays.forEach { rd.put(it) }; o.put("repeatDays", rd)
+        val dd = JSONArray(); r.doneDates.forEach { dd.put(it) }; o.put("doneDates", dd)
+        val ph = JSONArray(); r.photos.forEach { ph.put(it) }; o.put("photos", ph)
+        val ik = JSONArray()
+        r.inks.forEach { s ->
+            val so = JSONObject(); so.put("c", s.color); so.put("w", s.width.toDouble())
+            val p = JSONArray(); s.pts.forEach { p.put(it) }; so.put("p", p); ik.put(so)
+        }
+        o.put("inks", ik)
+        val sk = JSONArray()
+        r.stickers.forEach { s ->
+            val so = JSONObject(); so.put("e", s.emoji); so.put("x", s.x); so.put("y", s.y); sk.put(so)
+        }
+        o.put("stickers", sk)
+        return o
+    }
+
+    fun fromJson(o: JSONObject): Rec {
+        val inkArr = o.optJSONArray("inks")
+        val inks = if (inkArr == null) emptyList() else (0 until inkArr.length()).map { i ->
+            val k = inkArr.getJSONObject(i)
+            Ink(k.optLong("c", 0xFF333333), k.optDouble("w", 4.0).toFloat(), dbls(k.optJSONArray("p")))
+        }
+        val skArr = o.optJSONArray("stickers")
+        val stickers = if (skArr == null) emptyList() else (0 until skArr.length()).map { i ->
+            val k = skArr.getJSONObject(i)
+            Sticker(k.optString("e", "🍓"), k.optDouble("x", 0.5), k.optDouble("y", 0.5))
+        }
+        return Rec(
+            id = o.getString("id"), type = o.optString("type", "DIARY"), date = o.optString("date", ""),
+            endDate = o.optString("endDate", ""), title = o.optString("title", ""), body = o.optString("body", ""),
+            done = o.optBoolean("done", false), mood = o.optString("mood", ""), time = o.optString("time", ""),
+            endTime = o.optString("endTime", ""), place = o.optString("place", ""), day = o.optInt("day", 1),
+            color = o.optLong("color", 0xFFF9A8B4), bg = o.optLong("bg", 0xFFFFFFFF),
+            repeatDays = if (o.has("repeatDays")) ints(o.optJSONArray("repeatDays")) else listOf(1, 2, 3, 4, 5, 6, 7),
+            doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1),
+            remind = o.optBoolean("remind", false), photos = strs(o.optJSONArray("photos")),
+            inks = inks, stickers = stickers, deleted = o.optBoolean("deleted", false),
+            updatedAt = o.optLong("updatedAt", 0)
+        )
+    }
+}
