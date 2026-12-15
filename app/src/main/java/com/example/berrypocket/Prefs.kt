@@ -26,8 +26,8 @@ object Prefs {
     private fun str(k: String, d: String = ""): String = sp?.getString(k, d) ?: d
     private fun putStr(k: String, v: String) { sp?.edit()?.putString(k, v)?.apply() }
 
-    fun setTheme(i: Int) { themeIdx = i; sp?.edit()?.putInt("theme", i)?.apply() }
-    fun setWeekMon(b: Boolean) { weekMon = b; sp?.edit()?.putBoolean("wm", b)?.apply() }
+    fun changeTheme(i: Int) { themeIdx = i; sp?.edit()?.putInt("theme", i)?.apply() }
+    fun changeWeekMon(b: Boolean) { weekMon = b; sp?.edit()?.putBoolean("wm", b)?.apply() }
 
     var calIds: Set<Long>
         get() = (sp?.getStringSet("cals", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
