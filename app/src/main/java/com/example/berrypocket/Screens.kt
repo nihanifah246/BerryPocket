@@ -51,6 +51,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.fillMaxHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -97,6 +101,11 @@ fun Home() {
     var query by remember { mutableStateOf("") }
     var events by remember { mutableStateOf<List<DevEvent>>(emptyList()) }
     var known by remember { mutableStateOf(setOf<String>()) }
+    var decoDate by remember { mutableStateOf<LocalDate?>(null) }
+    val deco = remember(records) { records.filter { it.type == "DECO" }.associateBy { it.date } }
+    val decoEmoji = remember(deco) { deco.mapValues { it.value.mood } }
+    val visible: List<RType?> = listOf<RType?>(null) + RType.values().filter { it.name !in Prefs.hidden }
+    val safeTab = tab.coerceIn(0, visible.size - 1)
 
     LaunchedEffect(month, settings) {
         events = if (CalendarSync.has(ctx)) {
@@ -119,11 +128,11 @@ fun Home() {
     } else if (ed != null) {
         Editor(ed) { editing = null }
     } else {
-        val type: RType? = if (tab == 0) null else RType.values()[tab - 1]
+        val type: RType? = visible[safeTab]
         val showCal = type == null || type == RType.DIARY || type == RType.MEMO ||
             type == RType.SCHEDULE || type == RType.TODO || type == RType.PERIOD
         val typeName: String? = type?.name
-        val marked = remember(records, events, month, tab) {
+        val marked = remember(records, events, month, safeTab) {
             (1..month.lengthOfMonth()).map { month.atDay(it) }.filter { d ->
                 Logic.itemsFor(d, records, typeName).isNotEmpty() ||
                     (typeName == null && events.any { e -> d.toString() in e.dates })
@@ -144,10 +153,12 @@ fun Home() {
                         Text("🍓 BerryPocket", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = { settings = true }) { Text("⚙ Pengaturan") }
                     }
-                    ScrollableTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                        Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("📆 Kalender") })
-                        RType.values().forEachIndexed { i, t ->
-                            Tab(selected = tab == i + 1, onClick = { tab = i + 1 }, text = { Text(t.emoji + " " + t.label) })
+                    ScrollableTabRow(selectedTabIndex = safeTab, containerColor = Color.Transparent) {
+                        visible.forEachIndexed { i, t ->
+                            Tab(
+                                selected = safeTab == i, onClick = { tab = i },
+                                text = { Text(if (t == null) "📆 Kalender" else t.emoji + " " + t.label) }
+                            )
                         }
                     }
                     if (type == RType.DIARY || type == RType.MEMO) {
@@ -159,17 +170,43 @@ fun Home() {
                     }
                     if (showCal && wide) {
                         Row(Modifier.fillMaxSize()) {
-                            MonthCalendar(month, { month = it }, date, marked, Modifier.weight(1f)) { date = it }
-                            TabBody(tab, records, events, date, query, { editing = it }, Modifier.weight(1f))
+                            MonthCalendar(month, { month = it }, date, marked, decoEmoji, { decoDate = it }, Modifier.weight(1f)) { date = it }
+                            TabBody(type, records, events, date, query, { editing = it }, Modifier.weight(1f))
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            if (showCal) MonthCalendar(month, { month = it }, date, marked, Modifier) { date = it }
-                            TabBody(tab, records, events, date, query, { editing = it }, Modifier.weight(1f))
+                            if (showCal) MonthCalendar(month, { month = it }, date, marked, decoEmoji, { decoDate = it }, Modifier) { date = it }
+                            TabBody(type, records, events, date, query, { editing = it }, Modifier.weight(1f))
                         }
                     }
                 }
             }
+        }
+        val dd = decoDate
+        if (dd != null) {
+            AlertDialog(
+                onDismissRequest = { decoDate = null },
+                confirmButton = {
+                    val ex = deco[dd.toString()]
+                    if (ex != null) TextButton(onClick = { Actions.delete(ctx, ex); decoDate = null }) { Text("Hapus stiker") }
+                },
+                title = { Text("Stiker untuk " + dd.dayOfMonth + " " + dd.month.getDisplayName(java.time.format.TextStyle.FULL, Locale("id"))) },
+                text = {
+                    Column {
+                        STICKER_CHOICES.chunked(5).forEach { row ->
+                            Row {
+                                row.forEach { e ->
+                                    TextButton(onClick = {
+                                        val ex = deco[dd.toString()]
+                                        Actions.save(ctx, (ex ?: Rec(type = "DECO", date = dd.toString())).copy(mood = e))
+                                        decoDate = null
+                                    }) { Text(e, fontSize = 24.sp) }
+                                }
+                            }
+                        }
+                    }
+                }
+            )
         }
         if (picking) {
             AlertDialog(
@@ -191,7 +228,8 @@ fun Home() {
 @Composable
 fun MonthCalendar(
     month: YearMonth, onMonth: (YearMonth) -> Unit, selected: LocalDate,
-    marked: Set<String>, modifier: Modifier, onPick: (LocalDate) -> Unit
+    marked: Set<String>, deco: Map<String, String>, onLong: (LocalDate) -> Unit,
+    modifier: Modifier, onPick: (LocalDate) -> Unit
 ) {
     val mon = Prefs.weekMon
     Column(modifier.padding(12.dp)) {
@@ -212,18 +250,22 @@ fun MonthCalendar(
             Row {
                 for (c in 0..6) {
                     val day = w * 7 + c - first + 1
-                    Box(Modifier.weight(1f).height(46.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).height(56.dp), contentAlignment = Alignment.Center) {
                         if (day in 1..month.lengthOfMonth()) {
                             val ld = month.atDay(day)
                             val bgc = if (ld == selected) MaterialTheme.colorScheme.secondary
                             else if (ld == LocalDate.now()) MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
                             else Color.Transparent
                             Column(
-                                Modifier.clip(CircleShape).background(bgc).clickable { onPick(ld) }.padding(8.dp),
+                                Modifier.clip(CircleShape).background(bgc)
+                                    .pointerInput(ld) { detectTapGestures(onTap = { onPick(ld) }, onLongPress = { onLong(ld) }) }
+                                    .padding(6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text("$day")
-                                if (ld.toString() in marked) {
+                                val em = deco[ld.toString()]
+                                if (em != null) Text(em, fontSize = 14.sp)
+                                else if (ld.toString() in marked) {
                                     Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                                 }
                             }
@@ -237,10 +279,9 @@ fun MonthCalendar(
 
 @Composable
 fun TabBody(
-    tab: Int, records: List<Rec>, events: List<DevEvent>, date: LocalDate, query: String,
+    type: RType?, records: List<Rec>, events: List<DevEvent>, date: LocalDate, query: String,
     onEdit: (Rec) -> Unit, modifier: Modifier
 ) {
-    val type: RType? = if (tab == 0) null else RType.values()[tab - 1]
     val typeName: String? = type?.name
     val now = LocalDate.now()
     if (type == RType.TIMETABLE) {
@@ -256,6 +297,8 @@ fun TabBody(
         } else if ((type == RType.DIARY || type == RType.MEMO) && query.isNotBlank()) {
             records.filter { it.type == typeName && (it.title + it.body).contains(query, ignoreCase = true) }
                 .sortedByDescending { it.date }
+        } else if (type == RType.MIND) {
+            records.filter { it.type == "MIND" }.sortedByDescending { it.updatedAt }
         } else if (type == RType.PERIOD) {
             records.filter { it.type == "PERIOD" }.sortedByDescending { it.date }
         } else {
@@ -272,6 +315,8 @@ fun TabBody(
         }
     }
 }
+
+val STICKER_CHOICES = listOf("🍓","🌸","⭐","💖","🐱","🌈","☁️","🎀","🍰","🧸","🎂","✈️","📚","🎵","💧")
 
 private val DAY_NAMES = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 
@@ -293,6 +338,7 @@ fun ItemCard(r: Rec, date: LocalDate, onEdit: (Rec) -> Unit) {
         RType.TIMETABLE -> DAY_NAMES[(r.day - 1).coerceIn(0, 6)] + " " + r.time + "–" + r.endTime + " " + r.place
         RType.DIARY -> (r.mood + " " + r.body.take(40)).trim()
         RType.MEMO -> r.body.take(60)
+        RType.MIND -> r.nodes.size.toString() + " pin"
     }
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onEdit(r) },

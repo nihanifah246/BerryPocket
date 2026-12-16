@@ -250,6 +250,9 @@ fun Editor(rec: Rec, onClose: () -> Unit) {
                 }
                 OutlinedTextField(value = r.body, onValueChange = { r = r.copy(body = it) }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("Gejala / catatan") })
             }
+            RType.MIND -> {
+                MindMapEditor(r.nodes) { r = r.copy(nodes = it) }
+            }
             RType.TIMETABLE -> {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DAY_LABELS.forEachIndexed { i, n -> FilterChip(selected = r.day == i + 1, onClick = { r = r.copy(day = i + 1) }, label = { Text(n) }) }

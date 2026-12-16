@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.YearMonth
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -71,6 +73,26 @@ fun HabitList(habits: List<Rec>, date: LocalDate, onEdit: (Rec) -> Unit, modifie
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text("" + d.dayOfMonth, color = if (done) Color.White else Color.Unspecified)
+                                }
+                            }
+                        }
+                    }
+                    // Kalender cap bulanan: tiap hari yang selesai diberi stempel 🍓
+                    val ym = YearMonth.from(date)
+                    Text(
+                        ym.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("id")) + " " + ym.year,
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)
+                    )
+                    val cells: List<Int> = (0 until (ym.atDay(1).dayOfWeek.value - 1)).map { 0 } + (1..ym.lengthOfMonth()).toList()
+                    cells.chunked(7).forEach { wk ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                            for (i in 0..6) {
+                                val dn = wk.getOrNull(i) ?: 0
+                                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                                    if (dn > 0) {
+                                        if (ym.atDay(dn).toString() in h.doneDates) Text("🍓", fontSize = 16.sp)
+                                        else Text("" + dn, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                    }
                                 }
                             }
                         }

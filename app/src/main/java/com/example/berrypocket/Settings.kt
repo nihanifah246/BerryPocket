@@ -111,6 +111,14 @@ fun SettingsScreen(onClose: () -> Unit) {
             Text("  Minggu dimulai hari Senin")
         }
 
+        Text("Tab yang ditampilkan", style = MaterialTheme.typography.titleMedium)
+        RType.values().forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = t.name !in Prefs.hidden, onCheckedChange = { Prefs.setTabHidden(t.name, !it) })
+                Text("  " + t.emoji + " " + t.label)
+            }
+        }
+
         Text("Pengingat", style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = remind, onCheckedChange = { remind = it; Prefs.remind = it })

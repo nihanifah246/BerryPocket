@@ -16,11 +16,21 @@ object Prefs {
     var weekMon by mutableStateOf(false)
         private set
 
+    /** Nama RType yang disembunyikan dari tab (Pengaturan > Tab yang ditampilkan). */
+    var hidden by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    fun setTabHidden(name: String, h: Boolean) {
+        hidden = if (h) hidden + name else hidden - name
+        sp?.edit()?.putStringSet("hid", hidden)?.apply()
+    }
+
     fun init(c: Context) {
         val s = c.getSharedPreferences("berry", Context.MODE_PRIVATE)
         sp = s
         themeIdx = s.getInt("theme", 0)
         weekMon = s.getBoolean("wm", false)
+        hidden = (s.getStringSet("hid", emptySet()) ?: emptySet()).toSet()
     }
 
     private fun str(k: String, d: String = ""): String = sp?.getString(k, d) ?: d

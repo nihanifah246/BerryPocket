@@ -6,9 +6,13 @@ import org.json.JSONObject
 data class Ink(val color: Long = 0xFF333333, val width: Float = 4f, val pts: List<Double> = emptyList())
 data class Sticker(val emoji: String = "🍓", val x: Double = 0.5, val y: Double = 0.5)
 
+/** Simpul peta pikiran. parent = id simpul induk ("" = simpul pusat); benang digambar dari induk ke anak. Koordinat 0..1. */
+data class MNode(val id: String = "", val text: String = "", val x: Double = 0.5, val y: Double = 0.5, val color: Long = 0xFFF9A8B4, val parent: String = "")
+
 enum class RType(val label: String, val emoji: String) {
-    DIARY("Diary", "📔"), MEMO("Memo", "📝"), SCHEDULE("Jadwal", "📅"), TODO("To-do", "✅"),
-    HABIT("Habit", "🌱"), ANNIVERSARY("Anniversary", "🎂"), PERIOD("Period", "🩷"), TIMETABLE("Timetable", "🏫")
+    DIARY("Diary", "📔"), MEMO("Memo", "📝"), SCHEDULE("Jadwal", "📅"), TODO("Daftar Tugas", "✅"),
+    HABIT("Kebiasaan", "🌱"), ANNIVERSARY("Hari Spesial", "🎂"), PERIOD("Siklus", "🩷"), TIMETABLE("Jadwal Pelajaran", "🏫"),
+    MIND("Peta Pikiran", "🧠")
 }
 
 /** Satu model untuk semua tipe catatan. */
@@ -34,6 +38,7 @@ data class Rec(
     val photos: List<String> = emptyList(),
     val inks: List<Ink> = emptyList(),
     val stickers: List<Sticker> = emptyList(),
+    val nodes: List<MNode> = emptyList(),
     val deleted: Boolean = false,
     val updatedAt: Long = 0
 )
@@ -65,6 +70,12 @@ object Codec {
             val so = JSONObject(); so.put("e", s.emoji); so.put("x", s.x); so.put("y", s.y); sk.put(so)
         }
         o.put("stickers", sk)
+        val nd = JSONArray()
+        r.nodes.forEach { n ->
+            val no = JSONObject(); no.put("i", n.id); no.put("t", n.text); no.put("x", n.x); no.put("y", n.y)
+            no.put("c", n.color); no.put("p", n.parent); nd.put(no)
+        }
+        o.put("nodes", nd)
         return o
     }
 
@@ -79,6 +90,12 @@ object Codec {
             val k = skArr.getJSONObject(i)
             Sticker(k.optString("e", "🍓"), k.optDouble("x", 0.5), k.optDouble("y", 0.5))
         }
+        val ndArr = o.optJSONArray("nodes")
+        val nodes = if (ndArr == null) emptyList() else (0 until ndArr.length()).map { i ->
+            val k = ndArr.getJSONObject(i)
+            MNode(k.optString("i", ""), k.optString("t", ""), k.optDouble("x", 0.5), k.optDouble("y", 0.5),
+                k.optLong("c", 0xFFF9A8B4), k.optString("p", ""))
+        }
         return Rec(
             id = o.getString("id"), type = o.optString("type", "DIARY"), date = o.optString("date", ""),
             endDate = o.optString("endDate", ""), title = o.optString("title", ""), body = o.optString("body", ""),
@@ -88,7 +105,7 @@ object Codec {
             repeatDays = if (o.has("repeatDays")) ints(o.optJSONArray("repeatDays")) else listOf(1, 2, 3, 4, 5, 6, 7),
             doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1),
             remind = o.optBoolean("remind", false), photos = strs(o.optJSONArray("photos")),
-            inks = inks, stickers = stickers, deleted = o.optBoolean("deleted", false),
+            inks = inks, stickers = stickers, nodes = nodes, deleted = o.optBoolean("deleted", false),
             updatedAt = o.optLong("updatedAt", 0)
         )
     }
