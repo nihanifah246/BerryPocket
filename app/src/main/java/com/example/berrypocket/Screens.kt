@@ -29,10 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -140,6 +140,18 @@ fun Home() {
         }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)) {
+                    visible.forEachIndexed { i, t ->
+                        NavigationBarItem(
+                            selected = safeTab == i, onClick = { tab = i },
+                            icon = { Text(if (t == null) "📆" else t.emoji, fontSize = 20.sp) },
+                            label = { Text(if (t == null) "Kalender" else t.label, fontSize = 9.sp, maxLines = 1) },
+                            alwaysShowLabel = true
+                        )
+                    }
+                }
+            },
             floatingActionButton = {
                 FloatingActionButton(onClick = {
                     if (type == null) picking = true else editing = newRec(type, date)
@@ -152,14 +164,6 @@ fun Home() {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Text("🍓 BerryPocket", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = { settings = true }) { Text("⚙ Pengaturan") }
-                    }
-                    ScrollableTabRow(selectedTabIndex = safeTab, containerColor = Color.Transparent) {
-                        visible.forEachIndexed { i, t ->
-                            Tab(
-                                selected = safeTab == i, onClick = { tab = i },
-                                text = { Text(if (t == null) "📆 Kalender" else t.emoji + " " + t.label) }
-                            )
-                        }
                     }
                     if (type == RType.DIARY || type == RType.MEMO) {
                         OutlinedTextField(
@@ -303,7 +307,7 @@ fun TabBody(
             records.filter { it.type == "PERIOD" }.sortedByDescending { it.date }
         } else {
             Logic.itemsFor(date, records, typeName)
-        }
+        }.let { l -> if (type == RType.TODO) l.sortedBy { it.quad } else l }
         val dayEvents = if (typeName == null) events.filter { date.toString() in it.dates } else emptyList()
         LazyColumn(modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (type == RType.PERIOD) item { PeriodPanel(records.filter { it.type == "PERIOD" }) }
@@ -326,7 +330,8 @@ fun ItemCard(r: Rec, date: LocalDate, onEdit: (Rec) -> Unit) {
     val t = RType.valueOf(r.type)
     val now = LocalDate.now()
     val sub: String = when (t) {
-        RType.SCHEDULE, RType.TODO ->
+        RType.TODO -> QUADS[r.quad.coerceIn(0, 3)] + (if (r.time.isNotEmpty()) " · " + r.time else "")
+        RType.SCHEDULE ->
             listOf(r.time, r.endTime).filter { it.isNotEmpty() }.joinToString("–") +
                 (if (r.place.isNotEmpty()) " · " + r.place else "")
         RType.HABIT -> "🔥 " + Logic.streak(r, now)

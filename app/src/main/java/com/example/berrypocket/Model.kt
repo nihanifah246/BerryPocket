@@ -9,6 +9,10 @@ data class Sticker(val emoji: String = "🍓", val x: Double = 0.5, val y: Doubl
 /** Simpul peta pikiran. parent = id simpul induk ("" = simpul pusat); benang digambar dari induk ke anak. Koordinat 0..1. */
 data class MNode(val id: String = "", val text: String = "", val x: Double = 0.5, val y: Double = 0.5, val color: Long = 0xFFF9A8B4, val parent: String = "")
 
+val QUADS = listOf("Kerjakan Sekarang", "Rencanakan", "Delegasikan", "Nanti")
+val QUAD_HINT = listOf("Mendesak · Penting", "Penting · Nanti", "Mendesak · Kurang penting", "Suatu hari · Bagus kalau ada")
+val LEADS = listOf(0 to "Pada harinya", 1 to "1 hari sebelum", 3 to "3 hari sebelum", 7 to "1 minggu sebelum", 30 to "1 bulan sebelum")
+
 enum class RType(val label: String, val emoji: String) {
     DIARY("Diary", "📔"), MEMO("Memo", "📝"), SCHEDULE("Jadwal", "📅"), TODO("Daftar Tugas", "✅"),
     HABIT("Kebiasaan", "🌱"), ANNIVERSARY("Hari Spesial", "🎂"), PERIOD("Siklus", "🩷"), TIMETABLE("Jadwal Pelajaran", "🏫"),
@@ -34,6 +38,8 @@ data class Rec(
     val repeatDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),
     val doneDates: List<String> = emptyList(),
     val flow: Int = 1,
+    val quad: Int = 0,
+    val leadDays: Int = 0,
     val remind: Boolean = false,
     val photos: List<String> = emptyList(),
     val inks: List<Ink> = emptyList(),
@@ -54,7 +60,7 @@ object Codec {
         o.put("id", r.id); o.put("type", r.type); o.put("date", r.date); o.put("endDate", r.endDate)
         o.put("title", r.title); o.put("body", r.body); o.put("done", r.done); o.put("mood", r.mood)
         o.put("time", r.time); o.put("endTime", r.endTime); o.put("place", r.place); o.put("day", r.day)
-        o.put("color", r.color); o.put("bg", r.bg); o.put("flow", r.flow); o.put("remind", r.remind)
+        o.put("color", r.color); o.put("bg", r.bg); o.put("flow", r.flow); o.put("quad", r.quad); o.put("leadDays", r.leadDays); o.put("remind", r.remind)
         o.put("deleted", r.deleted); o.put("updatedAt", r.updatedAt)
         val rd = JSONArray(); r.repeatDays.forEach { rd.put(it) }; o.put("repeatDays", rd)
         val dd = JSONArray(); r.doneDates.forEach { dd.put(it) }; o.put("doneDates", dd)
@@ -103,7 +109,7 @@ object Codec {
             endTime = o.optString("endTime", ""), place = o.optString("place", ""), day = o.optInt("day", 1),
             color = o.optLong("color", 0xFFF9A8B4), bg = o.optLong("bg", 0xFFFFFFFF),
             repeatDays = if (o.has("repeatDays")) ints(o.optJSONArray("repeatDays")) else listOf(1, 2, 3, 4, 5, 6, 7),
-            doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1),
+            doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1), quad = o.optInt("quad", 0), leadDays = o.optInt("leadDays", 0),
             remind = o.optBoolean("remind", false), photos = strs(o.optJSONArray("photos")),
             inks = inks, stickers = stickers, nodes = nodes, deleted = o.optBoolean("deleted", false),
             updatedAt = o.optLong("updatedAt", 0)

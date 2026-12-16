@@ -217,6 +217,10 @@ fun Editor(rec: Rec, onClose: () -> Unit) {
             RType.TODO -> {
                 DateBtn("Tanggal", r.date) { r = r.copy(date = it) }
                 TimeRow("Jam", r.time) { r = r.copy(time = it) }
+                Text("Taruh di mana")
+                QUADS.forEachIndexed { i, q ->
+                    FilterChip(selected = r.quad == i, onClick = { r = r.copy(quad = i) }, label = { Text(q + " (" + QUAD_HINT[i] + ")") })
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = r.done, onCheckedChange = { r = r.copy(done = it) }); Text("Selesai") }
                 Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = r.remind, onCheckedChange = { r = r.copy(remind = it) }); Text("  Ingatkan") }
             }
@@ -239,6 +243,12 @@ fun Editor(rec: Rec, onClose: () -> Unit) {
             }
             RType.ANNIVERSARY -> {
                 DateBtn("Tanggal", r.date) { r = r.copy(date = it) }
+                Text("Pengingat")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LEADS.forEach { (d, label) ->
+                        FilterChip(selected = r.leadDays == d, onClick = { r = r.copy(leadDays = d, remind = true) }, label = { Text(label) })
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = r.remind, onCheckedChange = { r = r.copy(remind = it) }); Text("  Ingatkan") }
                 ColorRow(r.color, PALETTE) { r = r.copy(color = it) }
             }
@@ -259,7 +269,8 @@ fun Editor(rec: Rec, onClose: () -> Unit) {
                 }
                 TimeRow("Mulai", r.time) { r = r.copy(time = it) }
                 TimeRow("Selesai", r.endTime) { r = r.copy(endTime = it) }
-                OutlinedTextField(value = r.place, onValueChange = { r = r.copy(place = it) }, modifier = Modifier.fillMaxWidth(), label = { Text("Ruang / tempat") })
+                OutlinedTextField(value = r.place, onValueChange = { r = r.copy(place = it) }, modifier = Modifier.fillMaxWidth(), label = { Text("Ruang kelas") })
+                OutlinedTextField(value = r.body, onValueChange = { r = r.copy(body = it) }, modifier = Modifier.fillMaxWidth(), label = { Text("Guru") })
                 Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = r.remind, onCheckedChange = { r = r.copy(remind = it) }); Text("  Ingatkan") }
                 ColorRow(r.color, PALETTE) { r = r.copy(color = it) }
             }

@@ -49,9 +49,10 @@ object Reminder {
                 return null
             }
             "ANNIVERSARY" -> {
-                val a = Logic.nextAnniv(r, today)?.first?.atTime(t) ?: return null
+                val ld = r.leadDays.toLong()
+                val a = Logic.nextAnniv(r, today)?.first?.minusDays(ld)?.atTime(t) ?: return null
                 if (a.isAfter(now)) return a
-                return Logic.nextAnniv(r, today.plusYears(1))?.first?.atTime(t)
+                return Logic.nextAnniv(r, today.plusYears(1))?.first?.minusDays(ld)?.atTime(t)
             }
             else -> return null
         }
