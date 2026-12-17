@@ -39,6 +39,8 @@ data class Rec(
     val doneDates: List<String> = emptyList(),
     val flow: Int = 1,
     val quad: Int = 0,
+    val weather: String = "",
+    val spacing: Int = 0,
     val leadDays: Int = 0,
     val remind: Boolean = false,
     val photos: List<String> = emptyList(),
@@ -60,7 +62,7 @@ object Codec {
         o.put("id", r.id); o.put("type", r.type); o.put("date", r.date); o.put("endDate", r.endDate)
         o.put("title", r.title); o.put("body", r.body); o.put("done", r.done); o.put("mood", r.mood)
         o.put("time", r.time); o.put("endTime", r.endTime); o.put("place", r.place); o.put("day", r.day)
-        o.put("color", r.color); o.put("bg", r.bg); o.put("flow", r.flow); o.put("quad", r.quad); o.put("leadDays", r.leadDays); o.put("remind", r.remind)
+        o.put("color", r.color); o.put("bg", r.bg); o.put("flow", r.flow); o.put("quad", r.quad); o.put("weather", r.weather); o.put("spacing", r.spacing); o.put("leadDays", r.leadDays); o.put("remind", r.remind)
         o.put("deleted", r.deleted); o.put("updatedAt", r.updatedAt)
         val rd = JSONArray(); r.repeatDays.forEach { rd.put(it) }; o.put("repeatDays", rd)
         val dd = JSONArray(); r.doneDates.forEach { dd.put(it) }; o.put("doneDates", dd)
@@ -109,7 +111,7 @@ object Codec {
             endTime = o.optString("endTime", ""), place = o.optString("place", ""), day = o.optInt("day", 1),
             color = o.optLong("color", 0xFFF9A8B4), bg = o.optLong("bg", 0xFFFFFFFF),
             repeatDays = if (o.has("repeatDays")) ints(o.optJSONArray("repeatDays")) else listOf(1, 2, 3, 4, 5, 6, 7),
-            doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1), quad = o.optInt("quad", 0), leadDays = o.optInt("leadDays", 0),
+            doneDates = strs(o.optJSONArray("doneDates")), flow = o.optInt("flow", 1), quad = o.optInt("quad", 0), weather = o.optString("weather", ""), spacing = o.optInt("spacing", 0), leadDays = o.optInt("leadDays", 0),
             remind = o.optBoolean("remind", false), photos = strs(o.optJSONArray("photos")),
             inks = inks, stickers = stickers, nodes = nodes, deleted = o.optBoolean("deleted", false),
             updatedAt = o.optLong("updatedAt", 0)

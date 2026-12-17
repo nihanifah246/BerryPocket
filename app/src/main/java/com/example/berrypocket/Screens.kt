@@ -125,6 +125,8 @@ fun Home() {
     val ed = editing
     if (settings) {
         SettingsScreen { settings = false }
+    } else if (ed != null && ed.type == "DIARY") {
+        DiaryEditor(ed) { editing = null }
     } else if (ed != null && ed.type != "TODO") {
         Editor(ed) { editing = null }
     } else {
@@ -143,7 +145,12 @@ fun Home() {
             bottomBar = { Dock(visible, safeTab) { tab = it } },
             floatingActionButton = {
                 FloatingActionButton(onClick = {
-                    if (type == null) picking = true else editing = newRec(type, if (type == RType.TODO) LocalDate.now() else date)
+                    if (type == null) picking = true else editing = when (type) {
+                        RType.TODO -> newRec(type, LocalDate.now())
+                        RType.DIARY -> records.firstOrNull { it.type == "DIARY" && it.date == LocalDate.now().toString() }
+                            ?: newRec(type, LocalDate.now())
+                        else -> newRec(type, date)
+                    }
                 }) { Icon(Icons.Default.Add, contentDescription = "Tambah") }
             }
         ) { pad ->
@@ -154,6 +161,16 @@ fun Home() {
                         TodoScreen(
                             records.filter { it.type == "TODO" },
                             onAdd = { q -> editing = newRec(RType.TODO, LocalDate.now()).copy(quad = q) },
+                            onEdit = { editing = it }, onSettings = { settings = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else if (type == RType.DIARY) {
+                        DiaryScreen(
+                            records.filter { it.type == "DIARY" },
+                            onWrite = { d, starter ->
+                                val ex = records.firstOrNull { it.type == "DIARY" && it.date == d.toString() }
+                                editing = ex ?: newRec(RType.DIARY, d).let { n -> if (starter) n.copy(body = "Dear diary, today I ") else n }
+                            },
                             onEdit = { editing = it }, onSettings = { settings = true },
                             modifier = Modifier.weight(1f)
                         )
