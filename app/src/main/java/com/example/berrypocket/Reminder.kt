@@ -24,7 +24,7 @@ object Reminder {
         when (r.type) {
             "SCHEDULE", "TODO" -> {
                 if (r.type == "TODO" && r.done) return null
-                val d = Logic.parseDate(r.date) ?: return null
+                val d = Logic.parseDate(r.date)?.minusDays(r.leadDays.toLong()) ?: return null
                 val at = d.atTime(t).minusMinutes(lead)
                 return if (at.isAfter(now)) at else null
             }

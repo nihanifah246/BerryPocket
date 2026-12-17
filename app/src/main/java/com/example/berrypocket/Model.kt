@@ -9,8 +9,8 @@ data class Sticker(val emoji: String = "🍓", val x: Double = 0.5, val y: Doubl
 /** Simpul peta pikiran. parent = id simpul induk ("" = simpul pusat); benang digambar dari induk ke anak. Koordinat 0..1. */
 data class MNode(val id: String = "", val text: String = "", val x: Double = 0.5, val y: Double = 0.5, val color: Long = 0xFFF9A8B4, val parent: String = "")
 
-val QUADS = listOf("Kerjakan Sekarang", "Rencanakan", "Delegasikan", "Nanti")
-val QUAD_HINT = listOf("Mendesak · Penting", "Penting · Nanti", "Mendesak · Kurang penting", "Suatu hari · Bagus kalau ada")
+val QUADS = listOf("Do Now", "Plan", "Delegate", "Later")
+val QUAD_HINT = listOf("Urgent · Important", "Important · Later", "Urgent · Less important", "Someday · Nice to have")
 val LEADS = listOf(0 to "Pada harinya", 1 to "1 hari sebelum", 3 to "3 hari sebelum", 7 to "1 minggu sebelum", 30 to "1 bulan sebelum")
 
 enum class RType(val label: String, val emoji: String) {

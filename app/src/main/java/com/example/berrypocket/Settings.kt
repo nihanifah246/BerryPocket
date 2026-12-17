@@ -112,7 +112,7 @@ fun SettingsScreen(onClose: () -> Unit) {
         }
 
         Text("Tab yang ditampilkan", style = MaterialTheme.typography.titleMedium)
-        RType.values().forEach { t ->
+        RType.values().filter { it != RType.SCHEDULE }.forEach { t ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = t.name !in Prefs.hidden, onCheckedChange = { Prefs.setTabHidden(t.name, !it) })
                 Text("  " + t.emoji + " " + t.label)

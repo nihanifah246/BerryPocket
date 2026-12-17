@@ -30,7 +30,7 @@ object Prefs {
         sp = s
         themeIdx = s.getInt("theme", 0)
         weekMon = s.getBoolean("wm", false)
-        hidden = (s.getStringSet("hid", emptySet()) ?: emptySet()).toSet()
+        hidden = s.getStringSet("hid", null)?.toSet() ?: setOf("MIND")
     }
 
     private fun str(k: String, d: String = ""): String = sp?.getString(k, d) ?: d

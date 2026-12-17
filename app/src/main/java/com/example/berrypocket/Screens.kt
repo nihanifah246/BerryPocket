@@ -104,7 +104,7 @@ fun Home() {
     var decoDate by remember { mutableStateOf<LocalDate?>(null) }
     val deco = remember(records) { records.filter { it.type == "DECO" }.associateBy { it.date } }
     val decoEmoji = remember(deco) { deco.mapValues { it.value.mood } }
-    val visible: List<RType?> = listOf<RType?>(null) + RType.values().filter { it.name !in Prefs.hidden }
+    val visible: List<RType?> = DOCK_ORDER.filter { it == null || it.name !in Prefs.hidden }
     val safeTab = tab.coerceIn(0, visible.size - 1)
 
     LaunchedEffect(month, settings) {
@@ -125,7 +125,7 @@ fun Home() {
     val ed = editing
     if (settings) {
         SettingsScreen { settings = false }
-    } else if (ed != null) {
+    } else if (ed != null && ed.type != "TODO") {
         Editor(ed) { editing = null }
     } else {
         val type: RType? = visible[safeTab]
@@ -140,27 +140,24 @@ fun Home() {
         }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)) {
-                    visible.forEachIndexed { i, t ->
-                        NavigationBarItem(
-                            selected = safeTab == i, onClick = { tab = i },
-                            icon = { Text(if (t == null) "📆" else t.emoji, fontSize = 20.sp) },
-                            label = { Text(if (t == null) "Kalender" else t.label, fontSize = 9.sp, maxLines = 1) },
-                            alwaysShowLabel = true
-                        )
-                    }
-                }
-            },
+            bottomBar = { Dock(visible, safeTab) { tab = it } },
             floatingActionButton = {
                 FloatingActionButton(onClick = {
-                    if (type == null) picking = true else editing = newRec(type, date)
+                    if (type == null) picking = true else editing = newRec(type, if (type == RType.TODO) LocalDate.now() else date)
                 }) { Icon(Icons.Default.Add, contentDescription = "Tambah") }
             }
         ) { pad ->
             BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
                 val wide = maxWidth >= 600.dp
                 Column {
+                    if (type == RType.TODO) {
+                        TodoScreen(
+                            records.filter { it.type == "TODO" },
+                            onAdd = { q -> editing = newRec(RType.TODO, LocalDate.now()).copy(quad = q) },
+                            onEdit = { editing = it }, onSettings = { settings = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Text("🍓 BerryPocket", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = { settings = true }) { Text("⚙ Pengaturan") }
@@ -183,9 +180,11 @@ fun Home() {
                             TabBody(type, records, events, date, query, { editing = it }, Modifier.weight(1f))
                         }
                     }
+                    }
                 }
             }
         }
+        if (ed != null && ed.type == "TODO") TodoSheet(ed) { editing = null }
         val dd = decoDate
         if (dd != null) {
             AlertDialog(
