@@ -319,7 +319,7 @@ fun TabBody(
     } else if (type == RType.HABIT) {
         HabitList(records.filter { it.type == "HABIT" }, date, onEdit, modifier)
     } else {
-        val list: List<Rec> = if (typeName == null) {
+        val base: List<Rec> = if (typeName == null) {
             Logic.itemsFor(date, records)
         } else if (type == RType.ANNIVERSARY) {
             records.filter { it.type == "ANNIVERSARY" }
@@ -333,7 +333,8 @@ fun TabBody(
             records.filter { it.type == "PERIOD" }.sortedByDescending { it.date }
         } else {
             Logic.itemsFor(date, records, typeName)
-        }.let { l -> if (type == RType.TODO) l.sortedBy { it.quad } else l }
+        }
+        val list: List<Rec> = if (type == RType.TODO) base.sortedBy { it.quad } else base
         val dayEvents = if (typeName == null) events.filter { date.toString() in it.dates } else emptyList()
         LazyColumn(modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (type == RType.PERIOD) item { PeriodPanel(records.filter { it.type == "PERIOD" }) }
