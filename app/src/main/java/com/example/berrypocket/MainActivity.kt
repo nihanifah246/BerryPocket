@@ -9,6 +9,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 
 object Themes {
@@ -39,7 +42,10 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         setContent {
-            MaterialTheme(colorScheme = Themes.scheme(Prefs.themeIdx)) { Root() }
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density * Prefs.uiScale, d.fontScale)) {
+                MaterialTheme(colorScheme = Themes.scheme(Prefs.themeIdx)) { Root() }
+            }
         }
     }
 }

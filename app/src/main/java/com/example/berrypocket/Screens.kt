@@ -127,6 +127,8 @@ fun Home() {
         SettingsScreen { settings = false }
     } else if (ed != null && ed.type == "DIARY") {
         DiaryEditor(ed) { editing = null }
+    } else if (ed != null && ed.type == "MEMO") {
+        MemoEditor(ed) { editing = null }
     } else if (ed != null && ed.type != "TODO") {
         Editor(ed) { editing = null }
     } else {
@@ -147,6 +149,7 @@ fun Home() {
                 FloatingActionButton(onClick = {
                     if (type == null) picking = true else editing = when (type) {
                         RType.TODO -> newRec(type, LocalDate.now())
+                        RType.MEMO -> newMemo()
                         RType.DIARY -> records.firstOrNull { it.type == "DIARY" && it.date == LocalDate.now().toString() }
                             ?: newRec(type, LocalDate.now())
                         else -> newRec(type, date)
@@ -171,6 +174,13 @@ fun Home() {
                                 val ex = records.firstOrNull { it.type == "DIARY" && it.date == d.toString() }
                                 editing = ex ?: newRec(RType.DIARY, d).let { n -> if (starter) n.copy(body = "Dear diary, today I ") else n }
                             },
+                            onEdit = { editing = it }, onSettings = { settings = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else if (type == RType.MEMO) {
+                        MemoScreen(
+                            records.filter { it.type == "MEMO" },
+                            onNew = { c -> editing = newMemo(c) },
                             onEdit = { editing = it }, onSettings = { settings = true },
                             modifier = Modifier.weight(1f)
                         )

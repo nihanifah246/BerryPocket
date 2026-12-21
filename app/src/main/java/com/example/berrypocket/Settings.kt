@@ -111,6 +111,13 @@ fun SettingsScreen(onClose: () -> Unit) {
             Text("  Minggu dimulai hari Senin")
         }
 
+        Text("Ukuran tampilan", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Kecil" to 0.75f, "Sedang" to 0.85f, "Normal" to 1.0f).forEach { (n, v) ->
+                FilterChip(selected = Prefs.uiScale == v, onClick = { Prefs.changeUiScale(v) }, label = { Text(n) })
+            }
+        }
+
         Text("Tab yang ditampilkan", style = MaterialTheme.typography.titleMedium)
         RType.values().filter { it != RType.SCHEDULE }.forEach { t ->
             Row(verticalAlignment = Alignment.CenterVertically) {

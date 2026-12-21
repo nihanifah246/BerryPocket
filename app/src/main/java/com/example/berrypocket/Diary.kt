@@ -125,8 +125,8 @@ fun PawIcon(color: Color, dp: Dp = 22.dp) {
 
 /** Selotip washi bergaris miring. */
 @Composable
-fun Tape(a: Color, b: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(84.dp, 24.dp)) {
+fun Tape(a: Color, b: Color, modifier: Modifier = Modifier, w: Dp = 84.dp, h: Dp = 24.dp) {
+    Canvas(modifier.size(w, h)) {
         val n = 8
         val sw = this.size.width / n
         val sk = this.size.height * 0.5f

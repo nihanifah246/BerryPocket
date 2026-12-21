@@ -16,6 +16,12 @@ object Prefs {
     var weekMon by mutableStateOf(false)
         private set
 
+    /** Skala ukuran tampilan seluruh aplikasi (0.75 kecil, 0.85 sedang, 1.0 normal). */
+    var uiScale by mutableStateOf(0.85f)
+        private set
+
+    fun changeUiScale(v: Float) { uiScale = v; sp?.edit()?.putFloat("ui", v)?.apply() }
+
     /** Nama RType yang disembunyikan dari tab (Pengaturan > Tab yang ditampilkan). */
     var hidden by mutableStateOf<Set<String>>(emptySet())
         private set
@@ -30,6 +36,7 @@ object Prefs {
         sp = s
         themeIdx = s.getInt("theme", 0)
         weekMon = s.getBoolean("wm", false)
+        uiScale = s.getFloat("ui", 0.85f)
         hidden = s.getStringSet("hid", null)?.toSet() ?: setOf("MIND")
     }
 
