@@ -38,8 +38,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.automirrored.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatLineSpacing
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Settings
@@ -476,7 +476,7 @@ fun MemoEditor(rec: Rec, onClose: () -> Unit) {
                     .background(Color.White.copy(alpha = 0.92f), bar).padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
             ) {
-                ToolBtn({ setBody(transform(tf, ::toggleNumber)) }) { Icon(Icons.AutoMirrored.Filled.FormatListNumbered, "Numbered", tint = DARK) }
+                ToolBtn({ setBody(transform(tf, ::toggleNumber)) }) { Icon(Icons.Filled.FormatListNumbered, "Numbered", tint = DARK) }
                 ToolBtn({ setBody(transform(tf, ::toggleBullet)) }) { Icon(Icons.AutoMirrored.Filled.FormatListBulleted, "Bullets", tint = DARK) }
                 ToolBtn({ setBody(transform(tf, ::outdent)) }) { Icon(Icons.AutoMirrored.Filled.FormatIndentDecrease, "Outdent", tint = DARK) }
                 ToolBtn({ setBody(transform(tf, ::indent)) }) { Icon(Icons.AutoMirrored.Filled.FormatIndentIncrease, "Indent", tint = DARK) }
